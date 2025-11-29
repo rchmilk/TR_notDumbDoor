@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#FFFFFF">
+    <title>notDumbDoor</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+    <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+    
+    <style>
+        :root {
+            --bg-color: #F9FAFB;
+            --surface-color: #FFFFFF;
+            --border-color: #E5E7EB;
+            --input-bg: #F3F4F6;
+            --primary-color: #3B82F6;
+            --primary-text: #FFFFFF;
+            --error-color: #EF4444;
+            --error-bg: #FEE2E2;
+            --success-color: #10B981;
+            --success-bg: #D1FAE5;
+            --purple-color: #8B5CF6;
+            --purple-bg: #EDE9FE;
+            --text-primary: #111827;
+            --text-secondary: #6B7280;
+            --font-family: 'Inter', -apple-system, sans-serif;
+            --radius-large: 16px;
+            --radius-medium: 12px;
+            --radius-full: 999px;
+        }
+
+        * { box-sizing: border-box; }
+        body { font-family: var(--font-family); background-color: var(--bg-color); color: var(--text-primary); margin: 0; padding: 1rem 1rem 90px 1rem; }
+        main { max-width: 600px; margin: 0 auto; display: grid; gap: 1.5rem; }
+        
+        .tab-content { display: none; flex-direction: column; gap: 1.5rem; }
+        .tab-content.active { display: flex; }
+        .page-title { font-weight: 700; font-size: 2rem; margin: 0.5rem 0 1rem 0; }
+        
+        .card { background-color: var(--surface-color); border-radius: var(--radius-large); padding: 1.5rem; border: 1px solid var(--border-color); }
+        .card h2 { font-weight: 500; font-size: 1rem; margin: 0 0 1.25rem 0; color: var(--text-secondary); display: flex; justify-content: space-between; align-items: center; }
+
+        #status-box { padding: 1.5rem; border-radius: var(--radius-medium); text-align: center; font-size: 1.75rem; font-weight: 700; margin-bottom: 0.5rem; transition: 0.3s; }
+        #status-box.locked { background-color: var(--error-bg); color: var(--error-color); }
+        #status-box.unlocked { background-color: var(--success-bg); color: var(--success-color); }
+        #status-box.offline { background-color: var(--input-bg); color: var(--text-secondary); }
+
+        .input-wrapper { width: 100%; background-color: var(--input-bg); border: 1px solid var(--border-color); border-radius: var(--radius-medium); padding: 14px 1rem; margin-bottom: 1rem; }
+        .input-wrapper input, .input-wrapper select { width: 100%; background: none; border: none; outline: none; font-family: inherit; color: var(--text-primary); }
+        
+        .button { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 1.5rem; height: 48px; border: none; border-radius: var(--radius-full); font-weight: 500; cursor: pointer; transition: 0.2s; width: 100%; font-family: inherit; }
+        .button-primary { background-color: var(--primary-color); color: white; }
+        .button-danger { background-color: var(--error-bg); color: var(--error-color); }
+        .controls-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+        /* Styles for Analytics Cards */
+        .summary-list { display: flex; flex-direction: column; gap: 10px; }
+        .summary-card { display: flex; align-items: center; padding: 1rem; border-radius: var(--radius-medium); background-color: var(--input-bg); gap: 12px; }
+        .summary-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0; }
+        .summary-card.purple .summary-icon { background-color: var(--purple-bg); color: var(--purple-color); }
+        .summary-card.red .summary-icon { background-color: var(--error-bg); color: var(--error-color); }
+        .summary-card.blue .summary-icon { background-color: #EBF2FE; color: var(--primary-color); }
+        .summary-content { flex: 1; }
+        .summary-label { font-size: 0.8rem; color: var(--text-secondary); margin: 0; }
+        .summary-value { font-size: 1.1rem; font-weight: 700; margin: 0; }
+        
+        .summary-breakdown { display: flex; width: 100%; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(0,0,0,0.05); gap: 12px; }
+        .breakdown-item { flex: 1; display: flex; flex-direction: column; font-size: 0.75rem; color: var(--text-secondary); }
+        .breakdown-item span { font-size: 0.9rem; font-weight: 600; color: var(--text-primary); }
+
+        /* Styles for Settings */
+        .switch-wrapper { display: flex; align-items: center; justify-content: space-between; background-color: var(--input-bg); padding: 1rem; border-radius: var(--radius-medium); margin-bottom: 1rem;}
+        .switch-toggle { position: relative; display: inline-block; width: 44px; height: 26px; }
+        .switch-toggle input { display: none; }
+        .switch-track { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #CCC; border-radius: 999px; transition: .3s; }
+        .switch-thumb { position: absolute; content: ''; height: 22px; width: 22px; left: 2px; bottom: 2px; background-color: white; border-radius: 50%; transition: .3s; }
+        .switch-toggle input:checked + .switch-track { background-color: var(--primary-color); }
+        .switch-toggle input:checked + .switch-track .switch-thumb { transform: translateX(18px); }
+
+        .day-selector { display: flex; justify-content: space-between; margin-bottom: 1.5rem; margin-top: 0.5rem; }
+        .day-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border-color); background-color: var(--surface-color); color: var(--text-secondary); font-size: 0.75rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+        .day-btn.active { background-color: var(--primary-color); color: white; border-color: var(--primary-color); }
+        
+        .form-label { font-size: 0.9rem; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px; display: block; }
+
+        /* Styles for OTP & Logs */
+        .otp-display { font-size: 2rem; font-weight: 700; text-align: center; letter-spacing: 4px; margin: 1rem 0; color: var(--text-primary); }
+        #log-list { list-style: none; padding: 0; margin: 0; max-height: 400px; overflow-y: auto; }
+        #log-list li { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; }
+        .log-left { display: flex; align-items: center; gap: 8px; }
+        .snapshot-link { color: var(--primary-color); cursor: pointer; font-size: 1.2rem; display: flex; align-items: center;}
+
+        /* Style tombol clear logs kecil */
+        .log-actions { display: flex; gap: 8px; align-items: center; }
+        .btn-clear-sm { font-size: 0.75rem; padding: 4px 12px; background: #FEE2E2; color: #EF4444; border: none; border-radius: 99px; cursor: pointer; transition: 0.2s; }
+        .btn-clear-sm:disabled { background: #F3F4F6; color: #9CA3AF; cursor: not-allowed; }
+        .btn-clear-sm:hover:not(:disabled) { background: #FECACA; }
+        .btn-text-sm { font-size: 0.75rem; background: none; border: none; color: var(--primary-color); cursor: pointer; font-weight: 600; }
+        
+        /* Style Checkbox */
+        .log-checkbox { margin-right: 12px; width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary-color); }
+
+        .bottom-nav { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); width: 90%; max-width: 320px; display: flex; background: white; border-radius: 999px; border: 1px solid #E5E7EB; padding: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); z-index: 100; }
+        .nav-button { flex: 1; padding: 10px; border: none; background: transparent; border-radius: 999px; color: #6B7280; display: flex; flex-direction: column; align-items: center; font-size: 0.75rem; gap: 4px; cursor: pointer; }
+        .nav-button.active { background-color: #EBF2FE; color: var(--primary-color); }
+        .nav-button ion-icon { font-size: 1.5rem; }
+
+        /* Hidden Camera */
+        #camera-feed, #camera-canvas { display: none; }
+    </style>
+</head>
+<body>
+
+    <!-- Invisible Camera Elements -->
+    <video id="camera-feed" autoplay playsinline></video>
+    <canvas id="camera-canvas"></canvas>
+
+    <main>
+        <!-- TAB KONTROL -->
+        <div id="tab-kontrol" class="tab-content active">
+            <h1 class="page-title">Control</h1>
+            
+            <div class="card">
+                <div id="status-box" class="offline">Connecting...</div>
+                <p style="text-align: center; color: #6B7280; margin: 0; font-size: 0.9rem;" id="last-access">Last access: -</p>
+            </div>
+            
+            <div class="card">
+                <div class="input-wrapper">
+                    <input type="password" id="pin-input" placeholder="Enter PIN or One-Time Code" required>
+                </div>
+                <div class="controls-grid">
+                    <button id="btn-unlock" class="button button-primary"><ion-icon name="lock-open"></ion-icon> Unlock</button>
+                    <button id="btn-lock" class="button button-danger"><ion-icon name="lock-closed"></ion-icon> Lock</button>
+                </div>
+            </div>
+
+            <!-- CARD OTP BARU -->
+            <div class="card" style="border-color: var(--purple-color); background-color: #FBFaff;">
+                <h2 style="color: var(--purple-color);">Guest Access (1x Use)</h2>
+                <div id="otp-result" class="otp-display">------</div>
+                <button id="btn-generate-otp" class="button" style="background-color: var(--purple-bg); color: var(--purple-color);">
+                    Generate OTP Code
+                </button>
+            </div>
+        </div>
+
+        <!-- TAB ANALISIS -->
+        <div id="tab-analisis" class="tab-content">
+            <h1 class="page-title">Analytics</h1>
+            
+            <!-- Summary Cards Asli Dikembalikan -->
+            <div class="card">
+                <h2>Monthly Summary <span style="font-size:0.75rem; background:#F3F4F6; padding:4px 10px; border-radius:99px;" id="current-month-badge">-</span></h2>
+                <div class="summary-list">
+                    <div class="summary-card purple">
+                        <div class="summary-icon"><ion-icon name="timer"></ion-icon></div>
+                        <div class="summary-content">
+                            <p class="summary-label">Auto-Lock Triggers</p>
+                            <p class="summary-value" id="stat-autolock">0</p>
+                        </div>
+                    </div>
+                    <div class="summary-card red">
+                        <div class="summary-icon"><ion-icon name="warning"></ion-icon></div>
+                        <div class="summary-content">
+                            <p class="summary-label">Security Threats (Fail)</p>
+                            <p class="summary-value" id="stat-threats">0</p>
+                        </div>
+                    </div>
+                     <div class="summary-card blue" style="flex-direction: column; align-items: flex-start;">
+                        <div style="display: flex; align-items: center; width: 100%; gap: 12px;">
+                            <div class="summary-icon"><ion-icon name="swap-vertical"></ion-icon></div>
+                            <div class="summary-content">
+                                <p class="summary-label">Total Activity</p>
+                                <p class="summary-value" id="stat-total">0</p>
+                            </div>
+                        </div>
+                        <div class="summary-breakdown">
+                             <div class="breakdown-item">Unlocks <span id="stat-monthly-unlocks" style="color: var(--success-color);">0</span></div>
+                             <div class="breakdown-item">Locks <span id="stat-monthly-locks" style="color: var(--text-primary);">0</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 style="display:flex; justify-content:space-between; align-items:center;">
+                    Activity Log
+                    <!-- TOMBOL DELETE SELECTED & SELECT ALL -->
+                    <div class="log-actions">
+                        <button id="btn-select-all" class="btn-text-sm">Select All</button>
+                        <button id="btn-delete-selected" class="btn-clear-sm" disabled>Delete Selected</button>
+                    </div>
+                </h2>
+                <ul id="log-list"><li>Loading...</li></ul>
+            </div>
+        </div>
+
+        <!-- TAB PENGATURAN -->
+        <div id="tab-pengaturan" class="tab-content">
+            <h1 class="page-title">Settings</h1>
+            <div class="card">
+                <h2>Automation</h2>
+                
+                <label class="form-label">Auto-lock after</label>
+                <div class="input-wrapper" style="margin-bottom: 1.5rem;">
+                    <select id="auto-lock-select">
+                        <option value="0">Don't Auto-Lock</option>
+                        <option value="30">30 Seconds</option>
+                        <option value="60">1 Minute</option>
+                        <option value="300">5 Minutes</option>
+                    </select>
+                </div>
+                
+                <div class="switch-wrapper">
+                    <label for="schedule-enabled"><b>Enable Schedule</b></label>
+                    <label class="switch-toggle">
+                        <input type="checkbox" id="schedule-enabled">
+                        <div class="switch-track"><div class="switch-thumb"></div></div>
+                    </label>
+                </div>
+
+                <label class="form-label">Active Days</label>
+                <div class="day-selector" id="day-selector">
+                    <button type="button" class="day-btn" data-day="mon">M</button>
+                    <button type="button" class="day-btn" data-day="tue">T</button>
+                    <button type="button" class="day-btn" data-day="wed">W</button>
+                    <button type="button" class="day-btn" data-day="thu">T</button>
+                    <button type="button" class="day-btn" data-day="fri">F</button>
+                    <button type="button" class="day-btn" data-day="sat">S</button>
+                    <button type="button" class="day-btn" data-day="sun">S</button>
+                </div>
+                
+                <div class="controls-grid">
+                    <div>
+                        <label class="form-label">Lock Time</label>
+                        <div class="input-wrapper"><input type="time" id="schedule-lock-time"></div>
+                    </div>
+                    <div>
+                        <label class="form-label">Unlock Time</label>
+                        <div class="input-wrapper"><input type="time" id="schedule-unlock-time"></div>
+                    </div>
+                </div>
+
+                <button id="btn-save-config" class="button button-primary" style="width: 100%; margin-top:10px;">
+                    <ion-icon name="save"></ion-icon> Save Settings
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <nav class="bottom-nav">
+        <button class="nav-button active" data-tab="kontrol"><ion-icon name="lock-closed"></ion-icon>Control</button>
+        <button class="nav-button" data-tab="analisis"><ion-icon name="bar-chart"></ion-icon>Analytics</button>
+        <button class="nav-button" data-tab="pengaturan"><ion-icon name="settings"></ion-icon>Settings</button>
+    </nav>
+
+    <script>
+        const API_URL = 'http://127.0.0.1:5000';
+        
+        // Element Selector
+        const video = document.getElementById('camera-feed');
+        const canvas = document.getElementById('camera-canvas');
+        const pinInput = document.getElementById('pin-input');
+        const statusBox = document.getElementById('status-box');
+        const lastAccessEl = document.getElementById('last-access');
+        const logList = document.getElementById('log-list');
+        const otpResult = document.getElementById('otp-result');
+        
+        // Config Elements
+        const autoLockSelect = document.getElementById('auto-lock-select');
+        const scheduleEnabledCheckbox = document.getElementById('schedule-enabled');
+        const scheduleLockTimeInput = document.getElementById('schedule-lock-time');
+        const scheduleUnlockTimeInput = document.getElementById('schedule-unlock-time');
+        const dayButtons = document.querySelectorAll('.day-btn');
+        let selectedDays = [];
+
+        // UI Buttons for Logs
+        const btnSelectAll = document.getElementById('btn-select-all');
+        const btnDeleteSelected = document.getElementById('btn-delete-selected');
+
+        // --- 1. SETUP KAMERA ---
+        async function initCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+            } catch (err) { console.error("Camera error:", err); }
+        }
+        function captureSnapshot() {
+            if (!video.srcObject) return null;
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            return canvas.toDataURL('image/jpeg', 0.6); // Quality 0.6
+        }
+
+        // --- 2. NAVIGASI TABS ---
+        document.querySelectorAll('.nav-button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.nav-button').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+            });
+        });
+
+        // --- 3. HANDLE TOMBOL HARI (SETTINGS) ---
+        dayButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const day = btn.getAttribute('data-day');
+                if (selectedDays.includes(day)) {
+                    selectedDays = selectedDays.filter(d => d !== day);
+                    btn.classList.remove('active');
+                } else {
+                    selectedDays.push(day);
+                    btn.classList.add('active');
+                }
+            });
+        });
+
+        // --- 4. CORE FUNCTIONS ---
+        async function fetchStatus() {
+            try {
+                const res = await fetch(`${API_URL}/door/status`);
+                const data = await res.json();
+                statusBox.className = data.locked ? 'locked' : 'unlocked';
+                statusBox.innerText = data.locked ? 'LOCKED' : 'UNLOCKED';
+                lastAccessEl.innerText = `Last access: ${new Date(data.last_access).toLocaleString()}`;
+            } catch (e) { statusBox.className = 'offline'; statusBox.innerText = 'OFFLINE'; }
+        }
+
+        async function unlockDoor() {
+            const pin = pinInput.value;
+            if (!pin) return alert("Enter PIN");
+            const imageData = captureSnapshot();
+            
+            statusBox.innerText = "Verifying...";
+            try {
+                const response = await fetch(`${API_URL}/door/unlock`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pin: pin, image: imageData })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    pinInput.value = '';
+                    fetchStatus();
+                    fetchLogs();
+                    alert("Unlocked!");
+                } else {
+                    alert("FAILED: " + data.message);
+                    fetchLogs();
+                    fetchStatus();
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        // UPDATE: Lock Door sekarang mengambil foto selfie juga
+        async function lockDoor() {
+            const imageData = captureSnapshot(); // Ambil Selfie
+            
+            // Opsional: Berikan feedback visual
+            statusBox.innerText = "Locking...";
+            
+            await fetch(`${API_URL}/door/lock`, { 
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ image: imageData }) // Kirim Foto
+            });
+            fetchStatus(); fetchLogs();
+        }
+
+        async function generateOTP() {
+            try {
+                const res = await fetch(`${API_URL}/otp/generate`, { method: 'POST' });
+                const data = await res.json();
+                if (data.success) otpResult.innerText = data.otp;
+            } catch (e) {}
+        }
+
+        // --- 5. LOGS & ANALYTICS ---
+        async function fetchLogs() {
+            try {
+                const res = await fetch(`${API_URL}/logs`);
+                const logs = await res.json();
+                renderLogList(logs);
+                calculateStats(logs);
+                updateDeleteButton(); // Cek status tombol delete
+            } catch (e) {}
+        }
+
+        // --- FUNGSI BARU: RENDER LOG DENGAN CHECKBOX ---
+        function renderLogList(logs) {
+            logList.innerHTML = '';
+            if (logs.length === 0) {
+                logList.innerHTML = '<li style="justify-content:center; color:#9CA3AF;">No activity recorded</li>';
+                return;
+            }
+            logs.forEach(log => {
+                const li = document.createElement('li');
+                // Icon Kamera jika ada foto
+                let photoIcon = log.has_image ? `<a href="${API_URL}/logs/image/${log.id}" target="_blank" class="snapshot-link"><ion-icon name="camera"></ion-icon></a>` : '';
+                
+                li.innerHTML = `
+                    <div class="log-left">
+                        <input type="checkbox" class="log-checkbox" value="${log.id}">
+                        <ion-icon name="${log.success ? 'checkmark-circle' : 'alert-circle'}" 
+                                  style="color: ${log.success ? 'var(--success-color)' : 'var(--error-color)'}"></ion-icon>
+                        <span>${log.action}</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        ${photoIcon}
+                        <span style="color: #9CA3AF; font-size: 0.8em;">${new Date(log.timestamp).toLocaleTimeString()}</span>
+                    </div>
+                `;
+                logList.appendChild(li);
+            });
+
+            // Tambahkan listener ke semua checkbox baru untuk update tombol delete
+            document.querySelectorAll('.log-checkbox').forEach(cb => {
+                cb.addEventListener('change', updateDeleteButton);
+            });
+        }
+
+        // --- FUNGSI BARU: HANDLE SELEKSI & DELETE ---
+        function updateDeleteButton() {
+            const anyChecked = document.querySelectorAll('.log-checkbox:checked').length > 0;
+            btnDeleteSelected.disabled = !anyChecked;
+        }
+
+        btnSelectAll.addEventListener('click', () => {
+            const allCheckboxes = document.querySelectorAll('.log-checkbox');
+            const allChecked = Array.from(allCheckboxes).every(cb => cb.checked);
+            
+            // Toggle semua checkbox
+            allCheckboxes.forEach(cb => cb.checked = !allChecked);
+            updateDeleteButton();
+            btnSelectAll.innerText = !allChecked ? "Unselect All" : "Select All";
+        });
+
+        btnDeleteSelected.addEventListener('click', async () => {
+            const checkedBoxes = document.querySelectorAll('.log-checkbox:checked');
+            if (checkedBoxes.length === 0) return;
+
+            const selectedIds = Array.from(checkedBoxes).map(cb => parseInt(cb.value));
+            
+            if (!confirm(`Are you sure you want to delete ${selectedIds.length} selected items?`)) return;
+
+            try {
+                const response = await fetch(`${API_URL}/logs/delete`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ ids: selectedIds })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    alert(data.message);
+                    fetchLogs(); // Refresh list
+                } else {
+                    alert("Failed: " + data.message);
+                }
+            } catch (e) {
+                console.error(e);
+                alert("Error connecting to server.");
+            }
+        });
+        // ---------------------------------------------
+
+        function calculateStats(logs) {
+            const now = new Date();
+            const currentMonth = now.getMonth();
+            const monthlyLogs = logs.filter(log => new Date(log.timestamp).getMonth() === currentMonth);
+            
+            document.getElementById('current-month-badge').innerText = now.toLocaleString('default', { month: 'short' });
+            document.getElementById('stat-total').innerText = monthlyLogs.length;
+            document.getElementById('stat-autolock').innerText = monthlyLogs.filter(l => l.action === 'lock (auto)').length;
+            document.getElementById('stat-threats').innerText = monthlyLogs.filter(l => !l.success).length;
+            document.getElementById('stat-monthly-unlocks').innerText = monthlyLogs.filter(l => l.action.includes('unlock') && l.success).length;
+            document.getElementById('stat-monthly-locks').innerText = monthlyLogs.filter(l => l.action.includes('lock') && l.success).length;
+        }
+
+        // --- 6. CONFIG ---
+        async function fetchConfig() {
+            try {
+                const res = await fetch(`${API_URL}/config`);
+                const data = await res.json();
+                autoLockSelect.value = data.auto_lock_delay;
+                scheduleEnabledCheckbox.checked = data.schedule_enabled;
+                scheduleLockTimeInput.value = data.schedule_lock_time;
+                scheduleUnlockTimeInput.value = data.schedule_unlock_time;
+                
+                // Handle Days Buttons
+                selectedDays = data.days || [];
+                dayButtons.forEach(btn => {
+                    const d = btn.getAttribute('data-day');
+                    if(selectedDays.includes(d)) btn.classList.add('active');
+                    else btn.classList.remove('active');
+                });
+            } catch (e) {}
+        }
+
+        async function saveConfig() {
+            const payload = {
+                auto_lock_delay: parseInt(autoLockSelect.value),
+                schedule_enabled: scheduleEnabledCheckbox.checked,
+                schedule_lock_time: scheduleLockTimeInput.value,
+                schedule_unlock_time: scheduleUnlockTimeInput.value,
+                days: selectedDays
+            };
+            await fetch(`${API_URL}/config`, {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            alert("Settings Saved!");
+        }
+
+        // INIT
+        initCamera();
+        fetchStatus();
+        fetchLogs();
+        fetchConfig();
+        setInterval(fetchStatus, 5000);
+
+        document.getElementById('btn-unlock').addEventListener('click', unlockDoor);
+        document.getElementById('btn-lock').addEventListener('click', lockDoor);
+        document.getElementById('btn-generate-otp').addEventListener('click', generateOTP);
+        document.getElementById('btn-save-config').addEventListener('click', saveConfig);
+    </script>
+</body>
+</html>
